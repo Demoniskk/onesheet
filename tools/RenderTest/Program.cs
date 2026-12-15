@@ -1,0 +1,52 @@
+// Usage: TMDB_KEY=... [MDBLIST_KEY=...] dotnet run -- <outDir> movie:693134 tv:1399 ...
+// Without TMDB_KEY it only runs the self-checks.
+using Jellyfin.Plugin.QualityPosters;
+using SkiaSharp;
+
+static void Check(bool ok, string what)
+{
+    if (!ok) { Console.Error.WriteLine("FAIL: " + what); Environment.Exit(1); }
+}
+
+// ---- self-checks (same cases as the web generator) ----
+Check(Labels.Resolution(3840, 1600) == "4K" && Labels.Resolution(1920, 800) == "1080P" && Labels.Resolution(1440, 1080) == "1080P"
+      && Labels.Resolution(1280, 536) == "720P" && Labels.Resolution(720, 480) == "SD", "Resolution");
+Check(Labels.Hdr("DOVIWithHDR10") == "DV" && Labels.Hdr("HDR10Plus") == "HDR10+" && Labels.Hdr("HDR10") == "HDR10"
+      && Labels.Hdr("HLG") == "HLG" && Labels.Hdr("SDR") == "", "Hdr");
+Check(Labels.Audio("truehd", "Dolby TrueHD + Dolby Atmos", 8) == "TRUEHD 7.1" && Labels.Audio("eac3", null, 6) == "DD+ 5.1"
+      && Labels.Audio("ac3", null, null) == "DD" && Labels.Audio("dts", "DTS-HD MA", 8) == "DTS-HD MA 7.1"
+      && Labels.Audio("dts", "DTS:X", null) == "DTS:X" && Labels.Audio("dca", null, null) == "DTS"
+      && Labels.Audio("pcm_s24le", null, 2) == "LPCM 2.0" && Labels.Audio("Atmos", null, null) == "ATMOS"
+      && Labels.Audio("aac", "HE-AAC", null) == "HE-AAC" && Labels.Audio("weird", null, null) == "WEIRD", "Audio");
+{
+    // 10×20 logo: solid letters in columns 1–4, a 1px flare across columns 5–9 → body centre 3.
+    const int w = 10, h = 20;
+    var px = new byte[w * h * 4];
+    for (var y = 0; y < h; y++) for (var x = 1; x <= 4; x++) px[(y * w + x) * 4 + 3] = 255;
+    for (var x = 5; x <= 9; x++) px[(10 * w + x) * 4 + 3] = 255;
+    var b = PosterRenderer.LogoBox(px, w, h, w * 4);
+    Check(b.X == 1 && b.W == 9 && b.Cx == 3, "LogoBox");
+}
+Console.WriteLine("self-checks passed");
+
+var key = Environment.GetEnvironmentVariable("TMDB_KEY");
+if (string.IsNullOrEmpty(key) || args.Length < 2) return;
+
+var outDir = Directory.CreateDirectory(args[0]).FullName;
+using var http = new HttpClient();
+var source = new PosterSource(http, key, Environment.GetEnvironmentVariable("MDBLIST_KEY"));
+foreach (var arg in args.Skip(1))
+{
+    var tv = arg.StartsWith("tv:", StringComparison.Ordinal);
+    var id = arg[(arg.IndexOf(':') + 1)..];
+    var d = await source.FetchAsync(id, tv, CancellationToken.None);
+    using var poster = SKBitmap.Decode(await source.DownloadAsync(d.PosterUrl, CancellationToken.None));
+    var logoBytes = await source.DownloadAsync(d.LogoUrl, CancellationToken.None);
+    using var logo = logoBytes is null ? null : SKBitmap.Decode(logoBytes);
+    // Sample file quality (in Jellyfin this comes from the file's media streams).
+    var info = new PosterInfo(id, tv, Labels.Genre(d.Genre), d.Imdb ?? "8.4", d.Letterboxd ?? "4.3", d.Popcorn ?? "91",
+        Labels.Resolution(3840, 1600), Labels.Hdr("DOVIWithHDR10"), Labels.Audio("truehd", "Dolby Atmos", 8));
+    var path = Path.Combine(outDir, $"{(tv ? "tv" : "movie")}-{id}.jpg");
+    await File.WriteAllBytesAsync(path, PosterRenderer.Render(info, poster, logo));
+    Console.WriteLine($"{path}  logo={(d.LogoUrl is null ? "none" : Path.GetFileName(d.LogoUrl))}");
+}

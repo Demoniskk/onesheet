@@ -1,0 +1,21 @@
+# build output
+bin/
+obj/
+artifacts/
+*.zip
+
+# editors / tools
+.vs/
+.idea/
+.vscode/
+*.user
+
+# AI assistant files
+.claude/
+CLAUDE.md
+.mcp.json
+
+# secrets and local test output
+.env
+*.env
+renders/
