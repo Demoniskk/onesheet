@@ -29,8 +29,8 @@ public static class Labels
     // Order matters: specific names before the generic ones they contain.
     private static readonly (Regex Re, string Label)[] Codecs =
     [
-        (new(@"dts[:\-\s]?x"), "DTS:X"), (new(@"dts-?hd\s*ma|master\s*audio"), "DTS-HD MA"),
-        (new(@"dts-?hd|hra|high\s*res"), "DTS-HD HRA"), (new(@"dts\s*express"), "DTS EXPRESS"), (new(@"\bdts\b|\bdca\b"), "DTS"),
+        (new(@"dts[:\-\s]?x"), "DTS:X"), (new(@"dts-?hd\s*ma|master\s*audio"), "DTS-HD"),
+        (new(@"dts-?hd|hra|high\s*res"), "DTS-HD HR"), (new(@"dts\s*express"), "DTS EXP"), (new(@"\bdts\b|\bdca\b"), "DTS"),
         (new(@"truehd|\bmlp\b"), "TRUEHD"), (new(@"e-?ac-?3|dd\s*\+|\bddp\b|digital\s*plus"), "DD+"),
         (new(@"\bac-?3\b|dolby\s*digital|\bdd\b"), "DD"), (new(@"ac-?4"), "AC-4"), (new(@"mpeg-?h"), "MPEG-H"),
         (new(@"he-?aac"), "HE-AAC"), (new(@"aac"), "AAC"), (new(@"flac"), "FLAC"), (new(@"alac"), "ALAC"), (new(@"opus"), "OPUS"),

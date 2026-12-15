@@ -14,7 +14,7 @@ Check(Labels.Resolution(3840, 1600) == "4K" && Labels.Resolution(1920, 800) == "
 Check(Labels.Hdr("DOVIWithHDR10") == "DV" && Labels.Hdr("HDR10Plus") == "HDR10+" && Labels.Hdr("HDR10") == "HDR10"
       && Labels.Hdr("HLG") == "HLG" && Labels.Hdr("SDR") == "", "Hdr");
 Check(Labels.Audio("truehd", "Dolby TrueHD + Dolby Atmos", 8) == "TRUEHD 7.1" && Labels.Audio("eac3", null, 6) == "DD+ 5.1"
-      && Labels.Audio("ac3", null, null) == "DD" && Labels.Audio("dts", "DTS-HD MA", 8) == "DTS-HD MA 7.1"
+      && Labels.Audio("ac3", null, null) == "DD" && Labels.Audio("dts", "DTS-HD MA", 8) == "DTS-HD 7.1" && Labels.Audio("dts", "DTS-HD HRA", 6) == "DTS-HD HR 5.1"
       && Labels.Audio("dts", "DTS:X", null) == "DTS:X" && Labels.Audio("dca", null, null) == "DTS"
       && Labels.Audio("pcm_s24le", null, 2) == "LPCM 2.0" && Labels.Audio("Atmos", null, null) == "ATMOS"
       && Labels.Audio("aac", "HE-AAC", null) == "HE-AAC" && Labels.Audio("weird", null, null) == "WEIRD", "Audio");

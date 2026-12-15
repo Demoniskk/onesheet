@@ -11,7 +11,7 @@ release is supposed to have.
 </p>
 
 - **Your actual files.** `4K │ DV │ TRUEHD 7.1` comes from the media streams Jellyfin probed, so a 1080p copy
-  says 1080p. Covers 4K/1440p/1080p/720p/SD, Dolby Vision, HDR10+, HDR10, HLG, and TrueHD, DTS:X, DTS-HD MA,
+  says 1080p. Covers 4K/1440p/1080p/720p/SD, Dolby Vision, HDR10+, HDR10, HLG, and TrueHD, DTS:X, DTS-HD (MA / HR),
   DD+, DD, AC-4, LPCM, FLAC, AAC, Opus and more, with channels.
 - **Ratings that matter.** IMDb + Letterboxd for movies, IMDb + Rotten Tomatoes Popcorn score for shows.
 - **Made for the grid.** Everything is sized to stay readable on Jellyfin's small poster cards.
