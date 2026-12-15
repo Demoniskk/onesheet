@@ -73,6 +73,32 @@ public class LibraryImageTask(ILibraryManager libraryManager, IHttpClientFactory
     private static bool IsOn(CollectionFolder f, string[] enabled) =>
         enabled.Any(id => Guid.TryParse(id, out var g) && g == f.Id);
 
+    /// <summary>Up to 24 random local thumbnails (episodes for shows, primary images for movies), downscaled.</summary>
+    private static List<SKBitmap> LocalThumbs(CollectionFolder folder, bool tv)
+    {
+        var items = folder.GetItemList(new InternalItemsQuery
+        {
+            Recursive = true,
+            IncludeItemTypes = [tv ? BaseItemKind.Episode : BaseItemKind.Movie],
+            ImageTypes = [ImageType.Primary],
+            OrderBy = [(ItemSortBy.Random, SortOrder.Ascending)],
+            Limit = 24,
+        });
+        var thumbs = new List<SKBitmap>();
+        foreach (var item in items)
+        {
+            var info = item.GetImageInfo(ImageType.Primary, 0);
+            if (info is null || !info.IsLocalFile || !File.Exists(info.Path)) continue;
+            using var full = SKBitmap.Decode(info.Path);
+            if (full is null) continue;
+            var w = Math.Min(full.Width, 480);
+            var small = full.Resize(new SKImageInfo(w, Math.Max(1, (int)Math.Round((double)full.Height * w / full.Width))), new SKSamplingOptions(SKFilterMode.Linear));
+            if (small is not null) thumbs.Add(small);
+        }
+
+        return thumbs;
+    }
+
     /// <summary>Turned off: drop our tile so Jellyfin's own collage comes back at the next scan.</summary>
     private async Task RemoveOursAsync(CollectionFolder folder, string dir)
     {
@@ -111,11 +137,24 @@ public class LibraryImageTask(ILibraryManager libraryManager, IHttpClientFactory
             break;
         }
 
-        if (backdrop is null) logger.LogWarning("OneSheet: no textless backdrop found for {Library} (10 random titles tried), using a plain background", folder.Name);
+        // No TMDB art (e.g. a YouTube library run from NFOs): use the library's own thumbnails as a wall.
+        var wall = backdrop is null ? LocalThumbs(folder, tv) : [];
+        if (backdrop is null)
+        {
+            logger.LogInformation("OneSheet: no TMDB backdrop for {Library}, using {Count} of its own thumbnails", folder.Name, wall.Count);
+        }
 
         var noun = tv ? (count == 1 ? "SHOW" : "SHOWS") : (count == 1 ? "MOVIE" : "MOVIES");
         byte[] jpeg;
-        using (backdrop) jpeg = PosterRenderer.RenderLibrary(backdrop, folder.Name, count.ToString("N0", CultureInfo.InvariantCulture) + " " + noun);
+        try
+        {
+            jpeg = PosterRenderer.RenderLibrary(backdrop, folder.Name, count.ToString("N0", CultureInfo.InvariantCulture) + " " + noun, wall);
+        }
+        finally
+        {
+            backdrop?.Dispose();
+            foreach (var t in wall) t.Dispose();
+        }
 
         var path = Path.Combine(dir, folder.Id.ToString("N", CultureInfo.InvariantCulture) + ".jpg");
         await File.WriteAllBytesAsync(path, jpeg, ct).ConfigureAwait(false);

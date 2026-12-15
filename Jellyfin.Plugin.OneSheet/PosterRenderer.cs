@@ -82,12 +82,17 @@ public static class PosterRenderer
     // ---------- library tile ----------
 
     /// <summary>16:9 library tile: a title's textless backdrop, darkened, with the library name and item count.</summary>
-    public static byte[] RenderLibrary(SKBitmap? backdrop, string name, string countLine)
+    /// <remarks>No backdrop? <paramref name="wall"/> (the library's own thumbnails) becomes a tilted, dimmed thumbnail wall.</remarks>
+    public static byte[] RenderLibrary(SKBitmap? backdrop, string name, string countLine, IReadOnlyList<SKBitmap>? wall = null)
     {
         const int tw = 1280, th = 720;
         using var surface = SKSurface.Create(new SKImageInfo(tw, th, SKColorType.Rgba8888, SKAlphaType.Premul));
         var c = surface.Canvas;
-        if (backdrop is null)
+        if (backdrop is null && wall is { Count: > 0 })
+        {
+            DrawWall(c, wall, tw, th);
+        }
+        else if (backdrop is null)
         {
             using var g = new SKPaint { Shader = SKShader.CreateLinearGradient(new(0, 0), new(tw, th), [new SKColor(0x2b, 0x3a, 0x55), new SKColor(0x0b, 0x0d, 0x12)], SKShaderTileMode.Clamp) };
             c.DrawRect(0, 0, tw, th, g);
@@ -100,8 +105,8 @@ public static class PosterRenderer
             c.DrawImage(img, SKRect.Create((tw - w) / 2, (th - h) / 2, w, h), Sampling);
         }
 
-        // Even darkening plus a soft vignette so the name reads on any image.
-        using (var dim = new SKPaint { Color = new SKColor(0, 0, 0, 90) }) c.DrawRect(0, 0, tw, th, dim);
+        // Even darkening plus a soft vignette so the name reads on any image (a busy thumbnail wall needs more).
+        using (var dim = new SKPaint { Color = new SKColor(0, 0, 0, backdrop is null && wall is { Count: > 0 } ? (byte)150 : (byte)90) }) c.DrawRect(0, 0, tw, th, dim);
         using (var vig = new SKPaint { Shader = SKShader.CreateRadialGradient(new(tw / 2f, th / 2f), tw * .62f, [SKColors.Transparent, new SKColor(0, 0, 0, 170)], [.35f, 1f], SKShaderTileMode.Clamp) })
             c.DrawRect(0, 0, tw, th, vig);
 
@@ -122,6 +127,39 @@ public static class PosterRenderer
         using var snap = surface.Snapshot();
         using var data = snap.Encode(SKEncodedImageFormat.Jpeg, 92);
         return data.ToArray();
+    }
+
+    /// <summary>Rows of 16:9 thumbnails, rotated a little and overscanned so no edge shows; rows are offset like bricks.</summary>
+    private static void DrawWall(SKCanvas c, IReadOnlyList<SKBitmap> thumbs, int tw, int th)
+    {
+        const float cw = 300, ch = 169, gap = 10;
+        c.Clear(new SKColor(0x0b, 0x0d, 0x12));
+        c.Save();
+        c.Translate(tw / 2f, th / 2f);
+        c.RotateDegrees(-8);
+        using var blur = new SKPaint { ImageFilter = SKImageFilter.CreateBlur(1.2f, 1.2f) };
+        var n = 0;
+        for (var row = -4; row <= 4; row++)
+        {
+            var y = row * (ch + gap) - ch / 2;
+            var shift = row % 2 == 0 ? 0 : (cw + gap) / 2;
+            for (var col = -4; col <= 4; col++)
+            {
+                var img = thumbs[n++ % thumbs.Count];
+                var x = col * (cw + gap) - cw / 2 + shift;
+                // Cover-crop each thumbnail into its cell.
+                var sc = Math.Max(cw / img.Width, ch / img.Height);
+                float sw = cw / sc, sh = ch / sc;
+                var src = SKRect.Create((img.Width - sw) / 2, (img.Height - sh) / 2, sw, sh);
+                using var rr = new SKRoundRect(SKRect.Create(x, y, cw, ch), 10);
+                c.Save();
+                c.ClipRoundRect(rr, antialias: true);
+                c.DrawBitmap(img, src, SKRect.Create(x, y, cw, ch), blur);
+                c.Restore();
+            }
+        }
+
+        c.Restore();
     }
 
     // ---------- backdrop framing ----------
