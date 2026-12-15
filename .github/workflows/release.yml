@@ -1,0 +1,57 @@
+# Push a tag like v1.0.0 → builds the plugin, attaches onesheet_1.0.0.0.zip to a GitHub release
+# and adds that version to manifest.json, which is what Jellyfin's plugin catalog reads.
+name: Release
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: write
+
+env:
+  TARGET_ABI: 12.4.0.0
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}.0"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          dotnet build Jellyfin.Plugin.OneSheet -c Release \
+            -p:Version=$VERSION -p:AssemblyVersion=$VERSION -p:FileVersion=$VERSION
+
+      - name: Self-checks
+        run: dotnet run -c Release --project tools/RenderTest
+
+      - name: Package
+        run: |
+          ZIP="onesheet_${VERSION}.zip"
+          (cd Jellyfin.Plugin.OneSheet/bin/Release/net10.0 && zip -j "$GITHUB_WORKSPACE/$ZIP" Jellyfin.Plugin.OneSheet.dll)
+          echo "ZIP=$ZIP" >> "$GITHUB_ENV"
+          echo "MD5=$(md5sum "$ZIP" | cut -d' ' -f1)" >> "$GITHUB_ENV"
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" "$ZIP" --title "OneSheet $GITHUB_REF_NAME" --generate-notes
+
+      - name: Add version to manifest.json
+        run: |
+          git fetch --depth=1 origin main
+          git checkout -B main origin/main
+          python3 tools/release/update_manifest.py manifest.json "$VERSION" \
+            "https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/$ZIP" \
+            "$MD5" "$TARGET_ABI" "https://github.com/$GITHUB_REPOSITORY/releases/tag/$GITHUB_REF_NAME"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "manifest: add $VERSION"
+          git push origin main

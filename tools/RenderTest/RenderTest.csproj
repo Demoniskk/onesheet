@@ -9,7 +9,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\Jellyfin.Plugin.QualityPosters\Jellyfin.Plugin.QualityPosters.csproj" />
+    <ProjectReference Include="..\..\Jellyfin.Plugin.OneSheet\Jellyfin.Plugin.OneSheet.csproj" />
     <PackageReference Include="SkiaSharp" Version="3.119.4" />
     <PackageReference Include="SkiaSharp.NativeAssets.Win32" Version="3.119.4" />
     <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="3.119.4" />

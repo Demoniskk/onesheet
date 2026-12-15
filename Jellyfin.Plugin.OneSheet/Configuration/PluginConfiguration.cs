@@ -1,6 +1,6 @@
 using MediaBrowser.Model.Plugins;
 
-namespace Jellyfin.Plugin.QualityPosters.Configuration;
+namespace Jellyfin.Plugin.OneSheet.Configuration;
 
 public class PluginConfiguration : BasePluginConfiguration
 {

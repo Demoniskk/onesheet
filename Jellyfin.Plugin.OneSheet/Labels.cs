@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 
-namespace Jellyfin.Plugin.QualityPosters;
+namespace Jellyfin.Plugin.OneSheet;
 
 /// <summary>Turns Jellyfin MediaStream values into short poster labels. Same rules as the web generator.</summary>
 public static class Labels

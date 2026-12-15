@@ -1,13 +1,13 @@
 using System.Globalization;
-using Jellyfin.Plugin.QualityPosters.Configuration;
+using Jellyfin.Plugin.OneSheet.Configuration;
 using MediaBrowser.Common.Configuration;
 using MediaBrowser.Common.Plugins;
 using MediaBrowser.Model.Plugins;
 using MediaBrowser.Model.Serialization;
 
-namespace Jellyfin.Plugin.QualityPosters;
+namespace Jellyfin.Plugin.OneSheet;
 
-/// <summary>Quality Posters: generates posters with logo, ratings and the file's real video/audio quality.</summary>
+/// <summary>OneSheet: generates posters with logo, ratings and the file's real video/audio quality.</summary>
 public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
 {
     public Plugin(IApplicationPaths applicationPaths, IXmlSerializer xmlSerializer)
@@ -16,7 +16,7 @@ public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
         Instance = this;
     }
 
-    public override string Name => "Quality Posters";
+    public override string Name => "OneSheet";
 
     public override Guid Id => Guid.Parse("0592ef6d-90c1-4a84-a34d-1850740bcc45");
 

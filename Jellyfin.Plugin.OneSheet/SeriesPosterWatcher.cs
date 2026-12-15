@@ -7,7 +7,7 @@ using MediaBrowser.Model.IO;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
-namespace Jellyfin.Plugin.QualityPosters;
+namespace Jellyfin.Plugin.OneSheet;
 
 /// <summary>
 /// A show's poster is usually made before its episodes are scanned, so it has no quality yet.
@@ -57,7 +57,7 @@ public sealed class SeriesPosterWatcher(
 
             // Record it now so a library without this fetcher enabled can't loop on every episode event.
             PosterState.Set(series.Id, now);
-            logger.LogInformation("Quality Posters: quality of {Name} changed ({Old} → {New}), redrawing its poster", series.Name, drawn, now);
+            logger.LogInformation("OneSheet: quality of {Name} changed ({Old} → {New}), redrawing its poster", series.Name, drawn, now);
             providerManager.QueueRefresh(
                 series.Id,
                 new MetadataRefreshOptions(new DirectoryService(fileSystem))
@@ -70,7 +70,7 @@ public sealed class SeriesPosterWatcher(
         }
         catch (Exception ex)
         {
-            logger.LogWarning(ex, "Quality Posters: could not check {Name}", series.Name);
+            logger.LogWarning(ex, "OneSheet: could not check {Name}", series.Name);
         }
         finally
         {

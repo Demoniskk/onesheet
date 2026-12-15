@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Net.Http.Headers;
 using System.Text.Json;
 
-namespace Jellyfin.Plugin.QualityPosters;
+namespace Jellyfin.Plugin.OneSheet;
 
 /// <summary>What TMDB + MDBList give us for one title.</summary>
 public sealed record SourceData(string? PosterUrl, string? LogoUrl, string? Genre, string? Imdb, string? Letterboxd, string? Popcorn);

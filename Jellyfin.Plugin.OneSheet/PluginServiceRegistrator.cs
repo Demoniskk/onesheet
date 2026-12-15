@@ -2,7 +2,7 @@ using MediaBrowser.Controller;
 using MediaBrowser.Controller.Plugins;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Jellyfin.Plugin.QualityPosters;
+namespace Jellyfin.Plugin.OneSheet;
 
 public class PluginServiceRegistrator : IPluginServiceRegistrator
 {

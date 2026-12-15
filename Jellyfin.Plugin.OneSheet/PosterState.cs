@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace Jellyfin.Plugin.QualityPosters;
+namespace Jellyfin.Plugin.OneSheet;
 
 /// <summary>
 /// Remembers which quality each show's poster was drawn with (series id → <see cref="Quality.Signature"/>),

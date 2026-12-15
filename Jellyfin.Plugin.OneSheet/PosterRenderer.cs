@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Reflection;
 using SkiaSharp;
 
-namespace Jellyfin.Plugin.QualityPosters;
+namespace Jellyfin.Plugin.OneSheet;
 
 /// <summary>Everything drawn on one poster. Empty/null fields are simply left out.</summary>
 public sealed record PosterInfo(
@@ -27,7 +27,7 @@ public static class PosterRenderer
         var asm = Assembly.GetExecutingAssembly();
         return new[] { "Bold", "ExtraBold", "Black" }.ToDictionary(
             w => w,
-            w => SKTypeface.FromStream(asm.GetManifestResourceStream($"Jellyfin.Plugin.QualityPosters.Fonts.Inter-{w}.ttf")!));
+            w => SKTypeface.FromStream(asm.GetManifestResourceStream($"Jellyfin.Plugin.OneSheet.Fonts.Inter-{w}.ttf")!));
     });
 
     private static SKFont Font(string weight, float size) => new(Fonts.Value[weight], size) { Subpixel = true, Edging = SKFontEdging.SubpixelAntialias };

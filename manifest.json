@@ -1,0 +1,12 @@
+[
+  {
+    "guid": "0592ef6d-90c1-4a84-a34d-1850740bcc45",
+    "name": "OneSheet",
+    "description": "Clean posters built from TMDB's textless artwork and logo, with IMDb and Letterboxd ratings (Popcorn for shows) and the real resolution, HDR format and audio codec of the files on your server. New movies and shows get their poster automatically.",
+    "overview": "Posters that show what you actually have",
+    "owner": "Demoniskk",
+    "category": "Metadata",
+    "imageUrl": "https://raw.githubusercontent.com/Demoniskk/onesheet/main/docs/banner.png",
+    "versions": []
+  }
+]

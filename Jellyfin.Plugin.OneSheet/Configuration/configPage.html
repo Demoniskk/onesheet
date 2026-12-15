@@ -2,13 +2,13 @@
 <html lang="en">
 <head>
     <meta charset="utf-8">
-    <title>Quality Posters</title>
+    <title>OneSheet</title>
 </head>
 <body>
-    <div id="QualityPostersConfigPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button">
+    <div id="OneSheetConfigPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button">
         <div data-role="content">
             <div class="content-primary">
-                <form id="QualityPostersConfigForm">
+                <form id="OneSheetConfigForm">
                     <div class="inputContainer">
                         <label class="inputLabel inputLabelUnfocused" for="TmdbApiKey">TMDB API key or read access token</label>
                         <input id="TmdbApiKey" name="TmdbApiKey" type="password" is="emby-input" autocomplete="off" />
@@ -20,7 +20,7 @@
                         <div class="fieldDescription">Optional. Free at mdblist.com. Adds IMDb and Letterboxd ratings (Popcorn score for shows).</div>
                     </div>
                     <p>
-                        Then enable <b>Quality Posters</b> under each library's <b>Image fetchers</b> (Movies and Shows)
+                        Then enable <b>OneSheet</b> under each library's <b>Image fetchers</b> (Movies and Shows)
                         and drag it to the top. New items get their poster automatically. For existing items use
                         <b>Refresh metadata → Replace existing images</b>.
                     </p>
@@ -33,23 +33,23 @@
             </div>
         </div>
         <script type="text/javascript">
-            var QualityPostersConfig = { pluginUniqueId: '0592ef6d-90c1-4a84-a34d-1850740bcc45' };
+            var OneSheetConfig = { pluginUniqueId: '0592ef6d-90c1-4a84-a34d-1850740bcc45' };
 
-            document.querySelector('#QualityPostersConfigPage').addEventListener('pageshow', function () {
+            document.querySelector('#OneSheetConfigPage').addEventListener('pageshow', function () {
                 Dashboard.showLoadingMsg();
-                ApiClient.getPluginConfiguration(QualityPostersConfig.pluginUniqueId).then(function (config) {
+                ApiClient.getPluginConfiguration(OneSheetConfig.pluginUniqueId).then(function (config) {
                     document.querySelector('#TmdbApiKey').value = config.TmdbApiKey || '';
                     document.querySelector('#MdbListApiKey').value = config.MdbListApiKey || '';
                     Dashboard.hideLoadingMsg();
                 });
             });
 
-            document.querySelector('#QualityPostersConfigForm').addEventListener('submit', function (e) {
+            document.querySelector('#OneSheetConfigForm').addEventListener('submit', function (e) {
                 Dashboard.showLoadingMsg();
-                ApiClient.getPluginConfiguration(QualityPostersConfig.pluginUniqueId).then(function (config) {
+                ApiClient.getPluginConfiguration(OneSheetConfig.pluginUniqueId).then(function (config) {
                     config.TmdbApiKey = document.querySelector('#TmdbApiKey').value.trim();
                     config.MdbListApiKey = document.querySelector('#MdbListApiKey').value.trim();
-                    ApiClient.updatePluginConfiguration(QualityPostersConfig.pluginUniqueId, config).then(function (result) {
+                    ApiClient.updatePluginConfiguration(OneSheetConfig.pluginUniqueId, config).then(function (result) {
                         Dashboard.processPluginConfigurationUpdateResult(result);
                     });
                 });

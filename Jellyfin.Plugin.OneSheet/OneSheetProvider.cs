@@ -9,19 +9,19 @@ using MediaBrowser.Model.Entities;
 using Microsoft.Extensions.Logging;
 using SkiaSharp;
 
-namespace Jellyfin.Plugin.QualityPosters;
+namespace Jellyfin.Plugin.OneSheet;
 
 /// <summary>
 /// Shows up under a library's "Image fetchers". Jellyfin calls it during metadata refresh, after the file has been
 /// probed, so the real resolution / HDR / audio of the file end up on the poster.
 /// </summary>
-public class QualityPosterProvider(
+public class OneSheetProvider(
     IHttpClientFactory httpClientFactory,
     IMediaSourceManager mediaSourceManager,
     ILibraryManager libraryManager,
-    ILogger<QualityPosterProvider> logger) : IDynamicImageProvider, IHasOrder
+    ILogger<OneSheetProvider> logger) : IDynamicImageProvider, IHasOrder
 {
-    public string Name => "Quality Posters";
+    public string Name => "OneSheet";
 
     // Before the TMDb fetcher by default; users can still reorder it per library.
     public int Order => -1;
@@ -36,14 +36,14 @@ public class QualityPosterProvider(
         var config = Plugin.Instance?.Configuration;
         if (string.IsNullOrWhiteSpace(config?.TmdbApiKey))
         {
-            logger.LogWarning("Quality Posters: no TMDB API key set in the plugin settings, skipping {Name}", item.Name);
+            logger.LogWarning("OneSheet: no TMDB API key set in the plugin settings, skipping {Name}", item.Name);
             return none;
         }
 
         var tmdbId = item.GetProviderId(MetadataProvider.Tmdb);
         if (string.IsNullOrEmpty(tmdbId))
         {
-            logger.LogDebug("Quality Posters: {Name} has no TMDB id yet, skipping", item.Name);
+            logger.LogDebug("OneSheet: {Name} has no TMDB id yet, skipping", item.Name);
             return none;
         }
 
@@ -69,7 +69,7 @@ public class QualityPosterProvider(
         }
         catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException or TaskCanceledException)
         {
-            logger.LogWarning("Quality Posters: could not build poster for {Name}: {Message}", item.Name, ex.Message);
+            logger.LogWarning("OneSheet: could not build poster for {Name}: {Message}", item.Name, ex.Message);
             return none;
         }
     }

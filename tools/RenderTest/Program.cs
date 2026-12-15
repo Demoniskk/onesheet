@@ -1,6 +1,6 @@
 // Usage: TMDB_KEY=... [MDBLIST_KEY=...] dotnet run -- <outDir> movie:693134 tv:1399 ...
 // Without TMDB_KEY it only runs the self-checks.
-using Jellyfin.Plugin.QualityPosters;
+using Jellyfin.Plugin.OneSheet;
 using SkiaSharp;
 
 static void Check(bool ok, string what)
