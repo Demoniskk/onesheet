@@ -9,6 +9,14 @@
     "imageUrl": "https://raw.githubusercontent.com/Demoniskk/onesheet/main/docs/banner.png",
     "versions": [
       {
+        "version": "1.0.2.0",
+        "changelog": "https://github.com/Demoniskk/onesheet/releases/tag/v1.0.2",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/Demoniskk/onesheet/releases/download/v1.0.2/onesheet_1.0.2.0.zip",
+        "checksum": "810e212921b45d56c4a2c73bbc357a96",
+        "timestamp": "2026-12-15T22:24:49Z"
+      },
+      {
         "version": "1.0.1.0",
         "changelog": "https://github.com/Demoniskk/onesheet/releases/tag/v1.0.1",
         "targetAbi": "12.4.0.0",
