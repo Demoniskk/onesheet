@@ -22,20 +22,28 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
+      # Self-checks first: `dotnet run` rebuilds the plugin without the release version,
+      # which used to overwrite the versioned DLL (every release loaded as 1.0.0.0).
+      - name: Self-checks
+        run: dotnet run -c Release --project tools/RenderTest
+
       - name: Build
         run: |
           VERSION="${GITHUB_REF_NAME#v}.0"
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
-          dotnet build Jellyfin.Plugin.OneSheet -c Release \
-            -p:Version=$VERSION -p:AssemblyVersion=$VERSION -p:FileVersion=$VERSION
+          dotnet build Jellyfin.Plugin.OneSheet -c Release -o out -p:Version=$VERSION
 
-      - name: Self-checks
-        run: dotnet run -c Release --project tools/RenderTest
+      - name: Check the DLL carries the release version
+        shell: pwsh
+        run: |
+          $v = [Reflection.AssemblyName]::GetAssemblyName("$PWD/out/Jellyfin.Plugin.OneSheet.dll").Version.ToString()
+          if ($v -ne $env:VERSION) { throw "DLL assembly version is $v, expected $env:VERSION" }
+          "DLL assembly version $v OK"
 
       - name: Package
         run: |
           ZIP="onesheet_${VERSION}.zip"
-          (cd Jellyfin.Plugin.OneSheet/bin/Release/net10.0 && zip -j "$GITHUB_WORKSPACE/$ZIP" Jellyfin.Plugin.OneSheet.dll)
+          zip -j "$ZIP" out/Jellyfin.Plugin.OneSheet.dll
           echo "ZIP=$ZIP" >> "$GITHUB_ENV"
           echo "MD5=$(md5sum "$ZIP" | cut -d' ' -f1)" >> "$GITHUB_ENV"
 
