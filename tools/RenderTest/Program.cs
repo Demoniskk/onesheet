@@ -35,17 +35,27 @@ if (string.IsNullOrEmpty(key) || args.Length < 2) return;
 var outDir = Directory.CreateDirectory(args[0]).FullName;
 using var http = new HttpClient();
 var source = new PosterSource(http, key, Environment.GetEnvironmentVariable("MDBLIST_KEY"));
+// Sample file quality + ratings per poster, varied so the examples show different badges.
+// In Jellyfin quality comes from the file's media streams and ratings from MDBList (MDBLIST_KEY overrides these).
+(string Res, string Hdr, string Audio, string Imdb, string Second)[] samples =
+[
+    (Labels.Resolution(3840, 1600), Labels.Hdr("DOVIWithHDR10"), Labels.Audio("truehd", "Dolby TrueHD + Dolby Atmos", 8), "8.5", "4.4"),
+    (Labels.Resolution(3840, 2160), Labels.Hdr("HDR10Plus"), Labels.Audio("dts", "DTS:X", 8), "8.1", "4.1"),
+    (Labels.Resolution(1920, 800), Labels.Hdr("SDR"), Labels.Audio("dts", "DTS-HD MA", 6), "8.8", "4.2"),
+    (Labels.Resolution(3840, 2160), Labels.Hdr("HDR10"), Labels.Audio("eac3", null, 6), "9.2", "85"),
+];
+var n = 0;
 foreach (var arg in args.Skip(1))
 {
+    var q = samples[n++ % samples.Length];
     var tv = arg.StartsWith("tv:", StringComparison.Ordinal);
     var id = arg[(arg.IndexOf(':') + 1)..];
     var d = await source.FetchAsync(id, tv, CancellationToken.None);
     using var poster = SKBitmap.Decode(await source.DownloadAsync(d.PosterUrl, CancellationToken.None));
     var logoBytes = await source.DownloadAsync(d.LogoUrl, CancellationToken.None);
     using var logo = logoBytes is null ? null : SKBitmap.Decode(logoBytes);
-    // Sample file quality (in Jellyfin this comes from the file's media streams).
-    var info = new PosterInfo(id, tv, Labels.Genre(d.Genre), d.Imdb ?? "8.4", d.Letterboxd ?? "4.3", d.Popcorn ?? "91",
-        Labels.Resolution(3840, 1600), Labels.Hdr("DOVIWithHDR10"), Labels.Audio("truehd", "Dolby Atmos", 8));
+    var info = new PosterInfo(id, tv, Labels.Genre(d.Genre), d.Imdb ?? q.Imdb, d.Letterboxd ?? q.Second, d.Popcorn ?? q.Second,
+        q.Res, q.Hdr, q.Audio);
     var path = Path.Combine(outDir, $"{(tv ? "tv" : "movie")}-{id}.jpg");
     await File.WriteAllBytesAsync(path, PosterRenderer.Render(info, poster, logo));
     Console.WriteLine($"{path}  logo={(d.LogoUrl is null ? "none" : Path.GetFileName(d.LogoUrl))}");
