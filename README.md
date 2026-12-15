@@ -22,11 +22,14 @@ Requires **Jellyfin 12.4**.
 New items get their poster automatically while they are scanned. For items you already have:
 library ⋯ → **Refresh metadata** → *Replace existing images*.
 
+Shows are often added before their episodes are scanned. The plugin remembers the quality each show's poster
+was drawn with and redraws just that poster (about 30 s after a scan settles) once the episodes' quality differs.
+
 ## What comes from where
 
 | On the poster | Source |
 |---|---|
-| Resolution, HDR (DV / HDR10+ / HDR10 / HLG), audio codec + channels | the file's media streams in Jellyfin (shows: first episode) |
+| Resolution, HDR (DV / HDR10+ / HDR10 / HLG), audio codec + channels | the file's media streams in Jellyfin (shows: first regular episode) |
 | Poster artwork, logo | TMDB |
 | IMDb, Letterboxd, Popcorn | MDBList |
 | Genre | Jellyfin metadata |
@@ -38,5 +41,9 @@ library ⋯ → **Refresh metadata** → *Replace existing images*.
 ```sh
 TMDB_KEY=... MDBLIST_KEY=... dotnet run --project tools/RenderTest -- renders movie:693134 tv:1399
 ```
+
+## License
+
+GPL-3.0, see `LICENSE`.
 
 Fonts: [Inter](https://rsms.me/inter/) (SIL Open Font License, see `Jellyfin.Plugin.QualityPosters/Fonts/Inter-OFL.txt`).

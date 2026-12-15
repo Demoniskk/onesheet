@@ -1,4 +1,3 @@
-using Jellyfin.Data.Enums;
 using MediaBrowser.Common.Net;
 using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Entities.Movies;
@@ -58,12 +57,14 @@ public class QualityPosterProvider(
             if (poster is null) return none;
             using var logo = Decode(await source.DownloadAsync(data.LogoUrl, cancellationToken).ConfigureAwait(false));
 
-            var (res, hdr, audio) = Quality(tv ? FirstEpisode(item) : item);
+            var quality = new QualityReader(libraryManager, mediaSourceManager).For(item);
             var info = new PosterInfo(
                 item.Name, tv, Labels.Genre(item.Genres.FirstOrDefault() ?? data.Genre),
-                data.Imdb, data.Letterboxd, data.Popcorn, res, hdr, audio);
+                data.Imdb, data.Letterboxd, data.Popcorn, quality.Res, quality.Hdr, quality.Audio);
 
             var jpeg = PosterRenderer.Render(info, poster, logo);
+            // Shows: remember what we drew with, so SeriesPosterWatcher redraws once episodes are scanned.
+            if (tv) PosterState.Set(item.Id, quality.Signature);
             return new DynamicImageResponse { HasImage = true, Format = ImageFormat.Jpg, Stream = new MemoryStream(jpeg) };
         }
         catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException or TaskCanceledException)
@@ -74,30 +75,4 @@ public class QualityPosterProvider(
     }
 
     private static SKBitmap? Decode(byte[]? bytes) => bytes is null ? null : SKBitmap.Decode(bytes);
-
-    /// <summary>Shows have no file of their own: use their first episode's streams (none yet on a brand-new show).</summary>
-    private BaseItem? FirstEpisode(BaseItem series) =>
-        libraryManager.GetItemList(new InternalItemsQuery
-        {
-            AncestorIds = [series.Id],
-            IncludeItemTypes = [BaseItemKind.Episode],
-            IsVirtualItem = false,
-            Recursive = true,
-            Limit = 1,
-        }).FirstOrDefault();
-
-    private (string? Res, string? Hdr, string? Audio) Quality(BaseItem? item)
-    {
-        if (item is null) return (null, null, null);
-        var streams = mediaSourceManager.GetMediaStreams(item.Id);
-        var video = streams.FirstOrDefault(s => s.Type == MediaStreamType.Video);
-        // Default track first (usually the best mix), then the one with the most channels.
-        var audio = streams.Where(s => s.Type == MediaStreamType.Audio)
-            .OrderByDescending(s => s.IsDefault).ThenByDescending(s => s.Channels ?? 0).FirstOrDefault();
-
-        return (
-            video is { Width: > 0, Height: > 0 } ? Labels.Resolution(video.Width.Value, video.Height.Value) : null,
-            video is null ? null : Labels.Hdr(video.VideoRangeType.ToString()),
-            audio is null ? null : Labels.Audio(audio.Codec, audio.Profile, audio.Channels));
-    }
 }
