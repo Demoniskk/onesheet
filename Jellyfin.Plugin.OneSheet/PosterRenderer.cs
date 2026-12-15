@@ -79,6 +79,51 @@ public static class PosterRenderer
         return data.ToArray();
     }
 
+    // ---------- library tile ----------
+
+    /// <summary>16:9 library tile: a title's textless backdrop, darkened, with the library name and item count.</summary>
+    public static byte[] RenderLibrary(SKBitmap? backdrop, string name, string countLine)
+    {
+        const int tw = 1280, th = 720;
+        using var surface = SKSurface.Create(new SKImageInfo(tw, th, SKColorType.Rgba8888, SKAlphaType.Premul));
+        var c = surface.Canvas;
+        if (backdrop is null)
+        {
+            using var g = new SKPaint { Shader = SKShader.CreateLinearGradient(new(0, 0), new(tw, th), [new SKColor(0x2b, 0x3a, 0x55), new SKColor(0x0b, 0x0d, 0x12)], SKShaderTileMode.Clamp) };
+            c.DrawRect(0, 0, tw, th, g);
+        }
+        else
+        {
+            using var img = SKImage.FromBitmap(backdrop);
+            var sc = Math.Max((float)tw / img.Width, (float)th / img.Height);
+            float w = img.Width * sc, h = img.Height * sc;
+            c.DrawImage(img, SKRect.Create((tw - w) / 2, (th - h) / 2, w, h), Sampling);
+        }
+
+        // Even darkening plus a soft vignette so the name reads on any image.
+        using (var dim = new SKPaint { Color = new SKColor(0, 0, 0, 90) }) c.DrawRect(0, 0, tw, th, dim);
+        using (var vig = new SKPaint { Shader = SKShader.CreateRadialGradient(new(tw / 2f, th / 2f), tw * .62f, [SKColors.Transparent, new SKColor(0, 0, 0, 170)], [.35f, 1f], SKShaderTileMode.Clamp) })
+            c.DrawRect(0, 0, tw, th, vig);
+
+        var title = name.ToUpperInvariant();
+        float f = 170;
+        while (f > 60) { using var probe = Font("Black", f); if (Measure(title, probe, 4) <= tw - 160) break; f -= 6; }
+        using var nameFont = Font("Black", f);
+        using var countFont = Font("Bold", 38);
+        using var white = new SKPaint { Color = White, IsAntialias = true };
+        using var muted = new SKPaint { Color = Muted, IsAntialias = true };
+        var cy = th / 2f - 18;
+        WithShadow(c, 18, new SKColor(0, 0, 0, 160), () =>
+        {
+            Text(c, title, tw / 2f, cy, nameFont, white, SKTextAlign.Center, 4);
+            Text(c, countLine, tw / 2f, cy + f * .5f + 52, countFont, muted, SKTextAlign.Center, 10);
+        });
+
+        using var snap = surface.Snapshot();
+        using var data = snap.Encode(SKEncodedImageFormat.Jpeg, 92);
+        return data.ToArray();
+    }
+
     // ---------- backdrop framing ----------
 
     /// <summary>Cuts a full-height 2:3 slice out of a wide backdrop, framed on the most detailed part (people, objects) rather than flat wall or sky.</summary>

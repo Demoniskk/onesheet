@@ -73,6 +73,16 @@ public sealed class PosterSource(HttpClient http, string tmdbKey, string? mdbLis
         return new SourceData(posterPath is null ? null : Img + "original" + posterPath, isBackdrop, logoUrl, genre, imdb, lb, pop);
     }
 
+    /// <summary>Best-rated textless backdrop (w1280), or null.</summary>
+    public async Task<string?> BackdropUrlAsync(string tmdbId, bool tv, CancellationToken ct)
+    {
+        using var d = await GetJsonAsync(TmdbRequest($"/{(tv ? "tv" : "movie")}/{tmdbId}/images", "include_image_language=null"), ct).ConfigureAwait(false);
+        var path = d.RootElement.GetProperty("backdrops").EnumerateArray()
+            .Where(b => b.GetProperty("iso_639_1").ValueKind == JsonValueKind.Null)
+            .Select(b => b.GetProperty("file_path").GetString()).FirstOrDefault();
+        return path is null ? null : Img + "w1280" + path;
+    }
+
     public async Task<byte[]?> DownloadAsync(string? url, CancellationToken ct)
     {
         if (url is null) return null;

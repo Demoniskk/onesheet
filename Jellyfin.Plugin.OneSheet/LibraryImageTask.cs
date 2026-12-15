@@ -1,0 +1,109 @@
+using System.Globalization;
+using System.Text.Json;
+using Jellyfin.Data.Enums;
+using Jellyfin.Database.Implementations.Enums;
+using MediaBrowser.Common.Net;
+using MediaBrowser.Controller.Dto;
+using MediaBrowser.Controller.Entities;
+using MediaBrowser.Controller.Library;
+using MediaBrowser.Model.Entities;
+using MediaBrowser.Model.IO;
+using MediaBrowser.Model.Tasks;
+using Microsoft.Extensions.Logging;
+using SkiaSharp;
+
+namespace Jellyfin.Plugin.OneSheet;
+
+/// <summary>
+/// Gives Movies and Shows libraries a OneSheet tile. The image is kept in the plugin's data folder, outside the
+/// library's metadata folder, so Jellyfin's own collage generator leaves it alone.
+/// </summary>
+public class LibraryImageTask(ILibraryManager libraryManager, IHttpClientFactory httpClientFactory, ILogger<LibraryImageTask> logger) : IScheduledTask
+{
+    public string Name => "Library images";
+
+    public string Key => "OneSheetLibraryImages";
+
+    public string Description => "Gives your Movies and Shows libraries a tile made from a textless backdrop of one of their titles. A new title is picked each run.";
+
+    public string Category => "OneSheet";
+
+    public IEnumerable<TaskTriggerInfo> GetDefaultTriggers() =>
+    [
+        new TaskTriggerInfo { Type = TaskTriggerInfoType.StartupTrigger },
+        new TaskTriggerInfo { Type = TaskTriggerInfoType.DailyTrigger, TimeOfDayTicks = TimeSpan.FromHours(4).Ticks },
+    ];
+
+    public async Task ExecuteAsync(IProgress<double> progress, CancellationToken cancellationToken)
+    {
+        var plugin = Plugin.Instance;
+        if (plugin is null || string.IsNullOrWhiteSpace(plugin.Configuration.TmdbApiKey))
+        {
+            logger.LogWarning("OneSheet: no TMDB API key set in the plugin settings, skipping library images");
+            return;
+        }
+
+        var source = new PosterSource(httpClientFactory.CreateClient(NamedClient.Default), plugin.Configuration.TmdbApiKey, null);
+        var dir = Directory.CreateDirectory(Path.Combine(plugin.DataFolderPath, "libraries")).FullName;
+        var folders = libraryManager.RootFolder.Children.OfType<CollectionFolder>()
+            .Where(f => f.CollectionType is CollectionType.movies or CollectionType.tvshows).ToList();
+
+        for (var i = 0; i < folders.Count; i++)
+        {
+            try
+            {
+                await RenderAsync(folders[i], source, dir, cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is HttpRequestException or JsonException or IOException)
+            {
+                logger.LogWarning("OneSheet: could not build the library image for {Name}: {Message}", folders[i].Name, ex.Message);
+            }
+
+            progress.Report(100.0 * (i + 1) / folders.Count);
+        }
+    }
+
+    private async Task RenderAsync(CollectionFolder folder, PosterSource source, string dir, CancellationToken ct)
+    {
+        var tv = folder.CollectionType == CollectionType.tvshows;
+        var query = new InternalItemsQuery
+        {
+            Recursive = true,
+            IncludeItemTypes = [tv ? BaseItemKind.Series : BaseItemKind.Movie],
+            DtoOptions = new DtoOptions(false),
+        };
+        var count = folder.GetItemList(query).Count;
+        if (count == 0) return;
+
+        // A few random titles: the first one with a textless backdrop wins.
+        query.OrderBy = [(ItemSortBy.Random, SortOrder.Ascending)];
+        query.Limit = 10;
+        SKBitmap? backdrop = null;
+        foreach (var item in folder.GetItemList(query))
+        {
+            var tmdbId = item.GetProviderId(MetadataProvider.Tmdb);
+            if (string.IsNullOrEmpty(tmdbId)) continue;
+            var bytes = await source.DownloadAsync(await source.BackdropUrlAsync(tmdbId, tv, ct).ConfigureAwait(false), ct).ConfigureAwait(false);
+            backdrop = bytes is null ? null : SKBitmap.Decode(bytes);
+            if (backdrop is not null) break;
+        }
+
+        var noun = tv ? (count == 1 ? "SHOW" : "SHOWS") : (count == 1 ? "MOVIE" : "MOVIES");
+        byte[] jpeg;
+        using (backdrop) jpeg = PosterRenderer.RenderLibrary(backdrop, folder.Name, count.ToString("N0", CultureInfo.InvariantCulture) + " " + noun);
+
+        var path = Path.Combine(dir, folder.Id.ToString("N", CultureInfo.InvariantCulture) + ".jpg");
+        await File.WriteAllBytesAsync(path, jpeg, ct).ConfigureAwait(false);
+        var file = new FileInfo(path);
+        folder.SetImagePath(ImageType.Primary, 0, new FileSystemMetadata
+        {
+            FullName = file.FullName,
+            Name = file.Name,
+            Exists = true,
+            Length = file.Length,
+            LastWriteTimeUtc = file.LastWriteTimeUtc,
+        });
+        await folder.UpdateToRepositoryAsync(ItemUpdateType.ImageUpdate, ct).ConfigureAwait(false);
+        logger.LogInformation("OneSheet: library image for {Name} updated", folder.Name);
+    }
+}
