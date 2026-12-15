@@ -53,7 +53,9 @@ public class OneSheetProvider(
             var source = new PosterSource(httpClientFactory.CreateClient(NamedClient.Default), config.TmdbApiKey, config.MdbListApiKey);
             var data = await source.FetchAsync(tmdbId, tv, cancellationToken).ConfigureAwait(false);
 
-            using var poster = Decode(await source.DownloadAsync(data.PosterUrl, cancellationToken).ConfigureAwait(false));
+            using var raw = Decode(await source.DownloadAsync(data.PosterUrl, cancellationToken).ConfigureAwait(false));
+            using var cropped = raw is not null && data.PosterIsBackdrop ? PosterRenderer.CropToPoster(raw) : null;
+            var poster = cropped ?? raw;
             if (poster is null) return none;
             using var logo = Decode(await source.DownloadAsync(data.LogoUrl, cancellationToken).ConfigureAwait(false));
 

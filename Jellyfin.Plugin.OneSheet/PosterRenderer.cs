@@ -79,6 +79,60 @@ public static class PosterRenderer
         return data.ToArray();
     }
 
+    // ---------- backdrop framing ----------
+
+    /// <summary>Cuts a full-height 2:3 slice out of a wide backdrop, framed on the most detailed part (people, objects) rather than flat wall or sky.</summary>
+    public static SKBitmap CropToPoster(SKBitmap backdrop)
+    {
+        var cw = (int)Math.Round(backdrop.Height * 2 / 3.0);
+        if (cw >= backdrop.Width) return backdrop.Copy();
+
+        // Detail map on a small greyscale copy: column sums of gradient strength.
+        const int sw = 192;
+        var sh = Math.Max(2, (int)Math.Round(sw * (double)backdrop.Height / backdrop.Width));
+        using var small = backdrop.Resize(new SKImageInfo(sw, sh, SKColorType.Gray8), new SKSamplingOptions(SKFilterMode.Linear));
+        var px = small.GetPixelSpan();
+        var energy = new float[sw];
+        for (var y = 1; y < sh; y++)
+            for (var x = 1; x < sw; x++)
+            {
+                int i = y * small.RowBytes + x;
+                energy[x] += Math.Abs(px[i] - px[i - 1]) + Math.Abs(px[i] - px[i - small.RowBytes]);
+            }
+
+        var win = Math.Max(1, (int)Math.Round(sw * (double)cw / backdrop.Width));
+        var x0 = (int)Math.Round(BestWindow(energy, win) * (double)backdrop.Width / sw);
+        x0 = Math.Clamp(x0, 0, backdrop.Width - cw);
+
+        var crop = new SKBitmap(cw, backdrop.Height);
+        using var c = new SKCanvas(crop);
+        c.DrawBitmap(backdrop, SKRect.Create(x0, 0, cw, backdrop.Height), SKRect.Create(0, 0, cw, backdrop.Height));
+        return crop;
+    }
+
+    /// <summary>Start of the window of width <paramref name="win"/> with the most energy, nudged towards the centre on near-ties.</summary>
+    public static int BestWindow(ReadOnlySpan<float> energy, int win)
+    {
+        var n = energy.Length;
+        if (win >= n) return 0;
+        float sum = 0, total = 0;
+        for (var i = 0; i < n; i++) total += energy[i];
+        for (var i = 0; i < win; i++) sum += energy[i];
+        var mid = (n - win) / 2f;
+        int best = 0;
+        var bestScore = float.MinValue;
+        for (var x = 0; ; x++)
+        {
+            // Up to 10% of the frame's average window energy as a pull towards the centre.
+            var score = sum - ((total * win / n * 0.1f) + 1e-3f) * Math.Abs(x - mid) / Math.Max(mid, 1);
+            if (score > bestScore) { bestScore = score; best = x; }
+            if (x + win >= n) break;
+            sum += energy[x + win] - energy[x];
+        }
+
+        return best;
+    }
+
     // ---------- background ----------
 
     private static void Cover(SKCanvas c, SKImage? img, float bleed, SKPaint? paint)

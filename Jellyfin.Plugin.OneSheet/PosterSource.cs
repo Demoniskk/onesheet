@@ -5,7 +5,7 @@ using System.Text.Json;
 namespace Jellyfin.Plugin.OneSheet;
 
 /// <summary>What TMDB + MDBList give us for one title.</summary>
-public sealed record SourceData(string? PosterUrl, string? LogoUrl, string? Genre, string? Imdb, string? Letterboxd, string? Popcorn);
+public sealed record SourceData(string? PosterUrl, bool PosterIsBackdrop, string? LogoUrl, string? Genre, string? Imdb, string? Letterboxd, string? Popcorn);
 
 /// <summary>Fetches the textless poster, the logo and the ratings. No Jellyfin types, so the test tool can use it too.</summary>
 public sealed class PosterSource(HttpClient http, string tmdbKey, string? mdbListKey)
@@ -19,10 +19,20 @@ public sealed class PosterSource(HttpClient http, string tmdbKey, string? mdbLis
         var root = d.RootElement;
         var images = root.GetProperty("images");
 
-        // TMDB returns images in its own rating order. Textless poster = no language tag.
-        var poster = images.GetProperty("posters").EnumerateArray()
-            .FirstOrDefault(p => p.GetProperty("iso_639_1").ValueKind == JsonValueKind.Null);
-        var posterPath = poster.ValueKind == JsonValueKind.Object ? poster.GetProperty("file_path").GetString() : Str(root, "poster_path");
+        // TMDB returns images in its own rating order. Textless = no language tag.
+        // Textless poster, else a textless backdrop (cropped to poster shape later), else the main poster with its text.
+        static string? Textless(JsonElement list) => list.EnumerateArray()
+            .Where(p => p.GetProperty("iso_639_1").ValueKind == JsonValueKind.Null)
+            .Select(p => p.GetProperty("file_path").GetString()).FirstOrDefault();
+        var posterPath = Textless(images.GetProperty("posters"));
+        var isBackdrop = false;
+        if (posterPath is null && Textless(images.GetProperty("backdrops")) is { } backdrop)
+        {
+            posterPath = backdrop;
+            isBackdrop = true;
+        }
+
+        posterPath ??= Str(root, "poster_path");
 
         // Highest-rated English logo, skipping ultra-wide ones (thin strip on a card) when a better shape exists.
         var logos = images.GetProperty("logos").EnumerateArray().ToList();
@@ -60,7 +70,7 @@ public sealed class PosterSource(HttpClient http, string tmdbKey, string? mdbLis
             }
         }
 
-        return new SourceData(posterPath is null ? null : Img + "original" + posterPath, logoUrl, genre, imdb, lb, pop);
+        return new SourceData(posterPath is null ? null : Img + "original" + posterPath, isBackdrop, logoUrl, genre, imdb, lb, pop);
     }
 
     public async Task<byte[]?> DownloadAsync(string? url, CancellationToken ct)

@@ -27,6 +27,12 @@ Check(Labels.Audio("truehd", "Dolby TrueHD + Dolby Atmos", 8) == "TRUEHD 7.1" &&
     var b = PosterRenderer.LogoBox(px, w, h, w * 4);
     Check(b.X == 1 && b.W == 9 && b.Cx == 3, "LogoBox");
 }
+{
+    // Detail on the right → window starts at the right edge; flat energy → centred.
+    var e = new float[20]; for (var i = 14; i < 20; i++) e[i] = 10;
+    Check(PosterRenderer.BestWindow(e, 6) == 14, "BestWindow right");
+    Check(PosterRenderer.BestWindow(new float[20], 6) == 7, "BestWindow centre");
+}
 Console.WriteLine("self-checks passed");
 
 var key = Environment.GetEnvironmentVariable("TMDB_KEY");
@@ -51,12 +57,14 @@ foreach (var arg in args.Skip(1))
     var tv = arg.StartsWith("tv:", StringComparison.Ordinal);
     var id = arg[(arg.IndexOf(':') + 1)..];
     var d = await source.FetchAsync(id, tv, CancellationToken.None);
-    using var poster = SKBitmap.Decode(await source.DownloadAsync(d.PosterUrl, CancellationToken.None));
+    using var raw = SKBitmap.Decode(await source.DownloadAsync(d.PosterUrl, CancellationToken.None));
+    using var cropped = raw is not null && d.PosterIsBackdrop ? PosterRenderer.CropToPoster(raw) : null;
+    var poster = cropped ?? raw;
     var logoBytes = await source.DownloadAsync(d.LogoUrl, CancellationToken.None);
     using var logo = logoBytes is null ? null : SKBitmap.Decode(logoBytes);
     var info = new PosterInfo(id, tv, Labels.Genre(d.Genre), d.Imdb ?? q.Imdb, d.Letterboxd ?? q.Second, d.Popcorn ?? q.Second,
         q.Res, q.Hdr, q.Audio);
     var path = Path.Combine(outDir, $"{(tv ? "tv" : "movie")}-{id}.jpg");
     await File.WriteAllBytesAsync(path, PosterRenderer.Render(info, poster, logo));
-    Console.WriteLine($"{path}  logo={(d.LogoUrl is null ? "none" : Path.GetFileName(d.LogoUrl))}");
+    Console.WriteLine($"{path}  logo={(d.LogoUrl is null ? "none" : Path.GetFileName(d.LogoUrl))} art={(d.PosterIsBackdrop ? "backdrop" : "poster")}");
 }

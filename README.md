@@ -17,7 +17,8 @@ release is supposed to have.
 - **Made for the grid.** Everything is sized to stay readable on Jellyfin's small poster cards.
 - **Automatic.** New movies and shows get their poster during the normal library scan. When a show's episodes
   arrive later, or you upgrade a release, its poster is redrawn by itself.
-- **Picky about artwork.** Highest-rated textless poster and logo from TMDB; logos are centred on their
+- **Picky about artwork.** Highest-rated textless poster and logo from TMDB. No textless poster? It crops one out of
+  the best textless backdrop, framed on the people rather than empty wall or sky. Logos are centred on their
   letters (lens flares and glows don't push them off-centre), and ultra-wide logos are skipped for better-shaped ones.
 
 ## Install
