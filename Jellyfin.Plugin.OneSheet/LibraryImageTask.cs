@@ -95,8 +95,10 @@ public class LibraryImageTask(ILibraryManager libraryManager, IHttpClientFactory
         if (count == 0) return;
 
         // A few random titles: the first one with a textless backdrop wins.
+        // Full DtoOptions: the minimal ones don't load provider ids, so every title looked id-less.
         query.OrderBy = [(ItemSortBy.Random, SortOrder.Ascending)];
         query.Limit = 10;
+        query.DtoOptions = new DtoOptions();
         SKBitmap? backdrop = null;
         foreach (var item in folder.GetItemList(query))
         {
@@ -104,8 +106,12 @@ public class LibraryImageTask(ILibraryManager libraryManager, IHttpClientFactory
             if (string.IsNullOrEmpty(tmdbId)) continue;
             var bytes = await source.DownloadAsync(await source.BackdropUrlAsync(tmdbId, tv, ct).ConfigureAwait(false), ct).ConfigureAwait(false);
             backdrop = bytes is null ? null : SKBitmap.Decode(bytes);
-            if (backdrop is not null) break;
+            if (backdrop is null) continue;
+            logger.LogInformation("OneSheet: library tile for {Library} uses the backdrop of {Title}", folder.Name, item.Name);
+            break;
         }
+
+        if (backdrop is null) logger.LogWarning("OneSheet: no textless backdrop found for {Library} (10 random titles tried), using a plain background", folder.Name);
 
         var noun = tv ? (count == 1 ? "SHOW" : "SHOWS") : (count == 1 ? "MOVIE" : "MOVIES");
         byte[] jpeg;
