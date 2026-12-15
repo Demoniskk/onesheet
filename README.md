@@ -17,8 +17,9 @@ release is supposed to have.
 - **Made for the grid.** Everything is sized to stay readable on Jellyfin's small poster cards.
 - **Automatic.** New movies and shows get their poster during the normal library scan. When a show's episodes
   arrive later, or you upgrade a release, its poster is redrawn by itself.
-- **Library tiles too.** Your Movies and Shows libraries get a tile made from a textless backdrop of one of their
-  titles, with the library name on top. A new title is picked every day (Scheduled Tasks → OneSheet → Library images).
+- **Library tiles too (optional).** Tick libraries under *Library tiles* in the plugin settings and their home-screen
+  tile becomes a textless backdrop of one of their titles with the library name on top; a new title is picked every
+  day. Off by default.
 - **Picky about artwork.** Highest-rated textless poster and logo from TMDB. No textless poster? It crops one out of
   the best textless backdrop, framed on the people rather than empty wall or sky. Logos are centred on their
   letters (lens flares and glows don't push them off-centre), and ultra-wide logos are skipped for better-shaped ones.

@@ -9,4 +9,7 @@ public class PluginConfiguration : BasePluginConfiguration
 
     /// <summary>Optional MDBList API key (IMDb, Letterboxd and Popcorn ratings).</summary>
     public string MdbListApiKey { get; set; } = string.Empty;
+
+    /// <summary>Library ids (ItemId of the library) that get a OneSheet tile. Empty = off everywhere.</summary>
+    public string[] LibraryImageIds { get; set; } = [];
 }

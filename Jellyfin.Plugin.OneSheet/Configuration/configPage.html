@@ -5,7 +5,7 @@
     <title>OneSheet</title>
 </head>
 <body>
-    <div id="OneSheetConfigPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button">
+    <div id="OneSheetConfigPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-checkbox">
         <div data-role="content">
             <div class="content-primary">
                 <form id="OneSheetConfigForm">
@@ -24,6 +24,12 @@
                         and drag it to the top. New items get their poster automatically. For existing items use
                         <b>Refresh metadata → Replace existing images</b>.
                     </p>
+                    <h3>Library tiles</h3>
+                    <div class="fieldDescription" style="margin-bottom:1em">
+                        Replace a library's tile on the home screen with a textless backdrop of one of its titles and the
+                        library name. A new title is picked every day.
+                    </div>
+                    <div id="OneSheetLibraries"></div>
                     <div>
                         <button is="emby-button" type="submit" class="raised button-submit block emby-button">
                             <span>Save</span>
@@ -37,9 +43,29 @@
 
             document.querySelector('#OneSheetConfigPage').addEventListener('pageshow', function () {
                 Dashboard.showLoadingMsg();
-                ApiClient.getPluginConfiguration(OneSheetConfig.pluginUniqueId).then(function (config) {
+                Promise.all([ApiClient.getPluginConfiguration(OneSheetConfig.pluginUniqueId), ApiClient.getVirtualFolders()]).then(function (r) {
+                    var config = r[0], enabled = config.LibraryImageIds || [];
                     document.querySelector('#TmdbApiKey').value = config.TmdbApiKey || '';
                     document.querySelector('#MdbListApiKey').value = config.MdbListApiKey || '';
+                    var list = document.querySelector('#OneSheetLibraries');
+                    list.innerHTML = '';
+                    r[1].filter(function (f) { return f.CollectionType === 'movies' || f.CollectionType === 'tvshows'; }).forEach(function (f) {
+                        var label = document.createElement('label');
+                        var box = document.createElement('input');
+                        box.type = 'checkbox';
+                        box.setAttribute('is', 'emby-checkbox');
+                        box.className = 'oneSheetLibrary';
+                        box.value = f.ItemId;
+                        box.checked = enabled.indexOf(f.ItemId) !== -1;
+                        var span = document.createElement('span');
+                        span.textContent = f.Name;
+                        label.appendChild(box);
+                        label.appendChild(span);
+                        var row = document.createElement('div');
+                        row.className = 'checkboxContainer';
+                        row.appendChild(label);
+                        list.appendChild(row);
+                    });
                     Dashboard.hideLoadingMsg();
                 });
             });
@@ -49,8 +75,14 @@
                 ApiClient.getPluginConfiguration(OneSheetConfig.pluginUniqueId).then(function (config) {
                     config.TmdbApiKey = document.querySelector('#TmdbApiKey').value.trim();
                     config.MdbListApiKey = document.querySelector('#MdbListApiKey').value.trim();
+                    config.LibraryImageIds = Array.prototype.map.call(document.querySelectorAll('.oneSheetLibrary:checked'), function (b) { return b.value; });
                     ApiClient.updatePluginConfiguration(OneSheetConfig.pluginUniqueId, config).then(function (result) {
                         Dashboard.processPluginConfigurationUpdateResult(result);
+                        // Apply tile changes right away instead of waiting for the daily run.
+                        ApiClient.getScheduledTasks().then(function (tasks) {
+                            var task = tasks.filter(function (t) { return t.Key === 'OneSheetLibraryImages'; })[0];
+                            if (task) ApiClient.startScheduledTask(task.Id);
+                        });
                     });
                 });
                 e.preventDefault();

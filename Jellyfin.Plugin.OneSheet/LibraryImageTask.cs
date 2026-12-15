@@ -45,22 +45,41 @@ public class LibraryImageTask(ILibraryManager libraryManager, IHttpClientFactory
 
         var source = new PosterSource(httpClientFactory.CreateClient(NamedClient.Default), plugin.Configuration.TmdbApiKey, null);
         var dir = Directory.CreateDirectory(Path.Combine(plugin.DataFolderPath, "libraries")).FullName;
-        var folders = libraryManager.RootFolder.Children.OfType<CollectionFolder>()
-            .Where(f => f.CollectionType is CollectionType.movies or CollectionType.tvshows).ToList();
+        var enabled = plugin.Configuration.LibraryImageIds ?? [];
+        var folders = libraryManager.GetVirtualFolders()
+            .Where(v => v.CollectionType is CollectionTypeOptions.movies or CollectionTypeOptions.tvshows)
+            .Select(v => Guid.TryParse(v.ItemId, out var id) ? libraryManager.GetItemById(id) as CollectionFolder : null)
+            .OfType<CollectionFolder>()
+            .ToList();
+        logger.LogInformation("OneSheet: library tiles on for {On} of {All} movie/show libraries", folders.Count(f => IsOn(f, enabled)), folders.Count);
 
         for (var i = 0; i < folders.Count; i++)
         {
+            var folder = folders[i];
             try
             {
-                await RenderAsync(folders[i], source, dir, cancellationToken).ConfigureAwait(false);
+                if (IsOn(folder, enabled)) await RenderAsync(folder, source, dir, cancellationToken).ConfigureAwait(false);
+                else await RemoveOursAsync(folder, dir).ConfigureAwait(false);
             }
             catch (Exception ex) when (ex is HttpRequestException or JsonException or IOException)
             {
-                logger.LogWarning("OneSheet: could not build the library image for {Name}: {Message}", folders[i].Name, ex.Message);
+                logger.LogWarning("OneSheet: could not build the library image for {Name}: {Message}", folder.Name, ex.Message);
             }
 
             progress.Report(100.0 * (i + 1) / folders.Count);
         }
+    }
+
+    private static bool IsOn(CollectionFolder f, string[] enabled) =>
+        enabled.Any(id => Guid.TryParse(id, out var g) && g == f.Id);
+
+    /// <summary>Turned off: drop our tile so Jellyfin's own collage comes back at the next scan.</summary>
+    private async Task RemoveOursAsync(CollectionFolder folder, string dir)
+    {
+        var image = folder.GetImageInfo(ImageType.Primary, 0);
+        if (image?.Path is null || !image.Path.StartsWith(dir, StringComparison.Ordinal)) return;
+        await folder.DeleteImageAsync(ImageType.Primary, 0).ConfigureAwait(false);
+        logger.LogInformation("OneSheet: library image for {Name} removed", folder.Name);
     }
 
     private async Task RenderAsync(CollectionFolder folder, PosterSource source, string dir, CancellationToken ct)
