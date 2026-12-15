@@ -71,7 +71,7 @@ public static class PosterRenderer
             y -= f + 72;
         }
 
-        if (logo is not null) WithShadow(c, 15, new SKColor(0, 0, 0, 140), () => DrawLogo(c, logo, y));
+        if (logo is not null && IsCutOut(logo)) WithShadow(c, 15, new SKColor(0, 0, 0, 140), () => DrawLogo(c, logo, y));
         else WithShadow(c, 12, new SKColor(0, 0, 0, 128), () => DrawTitle(c, info.Title, accent, y));
 
         using var snap = surface.Snapshot();
@@ -364,6 +364,20 @@ public static class PosterRenderer
     }
 
     // ---------- logo / title ----------
+
+    /// <summary>
+    /// True for a real logo: letters cut out on a transparent background. TMDB sometimes has a whole
+    /// picture uploaded as the "logo" (an opaque box); those fall back to the text title.
+    /// </summary>
+    public static bool IsCutOut(SKBitmap logo)
+    {
+        const int n = 48;
+        var clear = 0;
+        for (var j = 0; j < n; j++)
+            for (var i = 0; i < n; i++)
+                if (logo.GetPixel((int)((i + .5) * logo.Width / n), (int)((j + .5) * logo.Height / n)).Alpha < 16) clear++;
+        return clear >= n * n / 10; // real logos are mostly empty space; boxed pictures have none
+    }
 
     /// <summary>
     /// Visible bounds of a logo (alpha &gt; 16) plus the centre of its "body": columns with a real amount of solid ink.

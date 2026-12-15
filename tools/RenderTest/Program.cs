@@ -33,6 +33,12 @@ Check(Labels.Audio("truehd", "Dolby TrueHD + Dolby Atmos", 8) == "TRUEHD 7.1" &&
     Check(PosterRenderer.BestWindow(e, 6) == 14, "BestWindow right");
     Check(PosterRenderer.BestWindow(new float[20], 6) == 7, "BestWindow centre");
 }
+{
+    using var boxed = new SKBitmap(20, 10); boxed.Erase(SKColors.Black);
+    using var cut = new SKBitmap(20, 10); cut.Erase(SKColors.Transparent);
+    for (var x = 2; x < 18; x++) cut.SetPixel(x, 5, SKColors.White);
+    Check(!PosterRenderer.IsCutOut(boxed) && PosterRenderer.IsCutOut(cut), "IsCutOut");
+}
 Console.WriteLine("self-checks passed");
 
 var key = Environment.GetEnvironmentVariable("TMDB_KEY");
